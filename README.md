@@ -1,0 +1,55 @@
+# NCLEX Prep — Nursing Trivia Game
+
+A static NCLEX-style nursing trivia game. No server, no build step, no dependencies. Open `index.html` in a browser, or host it on any static host.
+
+**Educational use only.** Not medical advice, not affiliated with NCSBN (NCLEX is an NCSBN trademark). See the disclaimer at the bottom of the app.
+
+## Play locally
+
+Open `index.html` in a desktop browser. Everything works from `file://` except the installable offline mode, which needs a real web address.
+
+## Deploy to GitHub Pages
+
+1. Push this folder to a GitHub repository.
+2. In the repository: **Settings → Pages → Build and deployment → Source: Deploy from a branch**, then select the `main` branch and `/ (root)`.
+3. Wait a minute or two. The game is served at `https://<username>.github.io/<repo>/`.
+
+All asset paths are relative, so the site works from a repository subpath as well as from a custom domain.
+
+The `docs/` folder and PDFs are excluded by `.gitignore` because the NCSBN test plan is copyrighted and should not be redistributed.
+
+## Updating a deployed copy
+
+After changing any app file, bump `CACHE_NAME` in `sw.js` (for example `nclex-prep-v3` → `v4`). The service worker keeps a cached copy for offline play, and without a new name returning visitors may keep seeing the old version.
+
+## Scripts
+
+```bash
+npm test        # content and logic tests (Node built-in test runner)
+npm run zip     # build ../nclex_trivia_game.zip for sharing, excluding docs/
+```
+
+## Project layout
+
+| File | Purpose |
+|---|---|
+| `index.html` | All screens: home, quiz, results, progress, settings, admin |
+| `styles.css`, `admin.css` | Game styles; admin panel and mobile styles |
+| `questions.js` | Main question bank plus the NCLEX test-plan coverage metadata |
+| `hypotheticals.js` | What-If questions (same topics, changed client condition) |
+| `modes.js` | Priority, calculation, and case-study definitions |
+| `progress.js` | Spaced repetition, daily challenge, streaks, leaderboards, import/export |
+| `dashboard.js` | Progress dashboard and export file |
+| `game.js` | Game flow, scoring, badges, routing |
+| `admin.js` | Question bank admin panel |
+| `manifest.json`, `sw.js`, `icon.svg` | Installable app and offline cache |
+| `questions.md` | Coverage targets, answer review, and known issues |
+| `tests/` | Test suite |
+
+## Content status
+
+The question bank has not been reviewed by a clinician yet. `questions.md` records the review process, the review metadata format, and the items that need checking. Treat the content as study material, not clinical guidance.
+
+## License
+
+MIT — see [LICENSE](LICENSE).

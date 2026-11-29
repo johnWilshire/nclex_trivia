@@ -1,0 +1,9 @@
+# Private / copyrighted reference material
+docs/
+graphify-out/
+*.pdf
+
+# Local clutter
+.DS_Store
+node_modules/
+*.zip

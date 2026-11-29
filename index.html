@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NCLEX Prep — Nursing Trivia Game</title>
+  <meta name="description" content="Practice NCLEX-style nursing questions, track your score, and unlock badges.">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="admin.css">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <meta name="theme-color" content="#0d9488">
+</head>
+<body>
+  <div class="app">
+    <header class="app-header">
+      <div class="brand" id="brand-home" title="Back to home">
+        <div class="brand-icon">✚</div>
+        <div>
+          <div class="brand-name">NCLEX Prep</div>
+          <div class="brand-sub">Nursing Trivia</div>
+        </div>
+      </div>
+      <div class="header-stats">
+        <div class="chip">🏆 High Score <span id="header-high">0</span></div>
+        <div class="chip">🎯 Badges <span id="header-badges">0/10</span></div>
+        <button class="chip" id="btn-dash">📊 Progress</button>
+        <a class="chip" href="#settings" id="btn-settings">⚙️ Settings</a>
+        <a class="chip admin-link" href="#admin" id="admin-link">⚙ Admin Panel</a>
+      </div>
+    </header>
+
+    <!-- ============ HOME ============ -->
+    <section id="screen-home" class="screen active">
+      <div class="hero compact">
+        <h1>NCLEX Nursing Trivia</h1>
+        <p>Practice NCLEX-style questions, build a streak, and earn badges.</p>
+      </div>
+
+      <div class="daily-hero" id="daily-hero">
+        <div class="daily-kicker">📅 Daily Challenge</div>
+        <h2 class="daily-title">Ten questions. The same set for everyone today.</h2>
+        <div class="daily-meta">
+          <span id="daily-status">Not played yet today</span>
+          <span class="daily-dot">•</span>
+          <span id="daily-streak">🔥 0-day streak</span>
+        </div>
+        <button class="daily-cta" id="daily-start">Start today’s challenge →</button>
+      </div>
+
+      <div class="quick-row">
+        <button class="quick-card" id="review-start">
+          <span class="quick-icon" aria-hidden="true">🔁</span>
+          <span class="quick-text"><strong>Review due</strong><span class="quick-sub" id="review-count">Nothing due right now</span></span>
+        </button>
+        <button class="quick-card" id="quick-start">
+          <span class="quick-icon" aria-hidden="true">⚡</span>
+          <span class="quick-text"><strong>Quick round</strong><span class="quick-sub">Your mode, category, and length below</span></span>
+        </button>
+      </div>
+
+      <div class="stat-grid">
+        <div class="stat-card"><div class="stat-value" id="stat-high">0</div><div class="stat-label">High Score</div></div>
+        <div class="stat-card"><div class="stat-value" id="stat-correct">0</div><div class="stat-label">Total Correct</div></div>
+        <div class="stat-card"><div class="stat-value" id="stat-rounds">0</div><div class="stat-label">Rounds Played</div></div>
+        <div class="stat-card"><div class="stat-value" id="stat-badges">0/10</div><div class="stat-label">Badges Earned</div></div>
+      </div>
+
+      <div class="card setup">
+        <div class="setup-row">
+          <span class="setup-label">Choose a mode</span>
+          <div class="segmented" id="mode-options">
+            <button class="seg-btn selected" data-mode="standard">Standard</button>
+            <button class="seg-btn" data-mode="whatif">🔮 What-If</button>
+            <button class="seg-btn" data-mode="mixed">Mixed</button>
+            <button class="seg-btn" data-mode="case">🩺 Case Study</button>
+            <button class="seg-btn" data-mode="priority">🚨 Priority</button>
+            <button class="seg-btn" data-mode="calc">🧮 Calculation</button>
+            <button class="seg-btn" data-mode="exam">📝 Exam Simulator</button>
+          </div>
+          <div class="mode-hint" id="mode-hint">Original NCLEX-style questions.</div>
+        </div>
+        <div class="setup-row">
+          <span class="setup-label">Choose a category</span>
+          <div class="segmented" id="category-options"></div>
+        </div>
+        <div class="setup-row">
+          <span class="setup-label">Questions per round</span>
+          <div class="segmented" id="count-options">
+            <button class="seg-btn" data-count="5">5 Questions</button>
+            <button class="seg-btn selected" data-count="10">10 Questions</button>
+            <button class="seg-btn" data-count="20">20 Questions</button>
+            <button class="seg-btn" data-count="all">All</button>
+          </div>
+        </div>
+        <div class="start-wrap">
+          <button class="btn btn-primary start-btn" id="start-btn">Start Quiz →</button>
+          <div class="start-hint">More options (lives, weak-spot focus, confidence wagers, dark mode) are in <a href="#settings" class="inline-link">Settings</a>.</div>
+        </div>
+      </div>
+
+      <div class="badges-section">
+        <h2 class="section-title">Badge Collection <a class="section-link" href="https://en.wikipedia.org/wiki/Nursing" target="_blank" rel="noopener noreferrer">Explore nursing on Wikipedia ↗</a></h2>
+        <div class="badges-grid" id="home-badges"></div>
+      </div>
+
+      <button class="reset-link" id="reset-btn">Reset all progress</button>
+    </section>
+
+    <!-- ============ SETTINGS ============ -->
+    <section id="screen-settings" class="screen">
+      <div class="admin-heading">
+        <div>
+          <h1>Settings</h1>
+          <p>Saved in this browser. Changes apply to your next round.</p>
+        </div>
+        <div class="admin-actions">
+          <button class="btn btn-ghost" id="settings-back">← Back to Game</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="section-title">Gameplay</h2>
+        <div class="setting-row">
+          <div class="setting-text">
+            <strong>Lives</strong>
+            <span>Three wrong answers end the round early.</span>
+          </div>
+          <div class="segmented" id="lives-options">
+            <button class="seg-btn selected" data-setting="off">Off</button>
+            <button class="seg-btn" data-setting="on">❤️ On</button>
+          </div>
+        </div>
+        <div class="setting-row">
+          <div class="setting-text">
+            <strong>Weak-spot focus</strong>
+            <span>Draws more questions from the NCLEX areas you miss most.</span>
+          </div>
+          <div class="segmented" id="weak-options">
+            <button class="seg-btn selected" data-setting="off">Off</button>
+            <button class="seg-btn" data-setting="on">🎯 On</button>
+          </div>
+        </div>
+        <div class="setting-row">
+          <div class="setting-text">
+            <strong>Confidence wager</strong>
+            <span>Bet 1×, 2×, or 3× before each answer. Correct answers pay the multiple; wrong answers cost 5 points per unit. Off in the Exam Simulator.</span>
+          </div>
+          <div class="segmented" id="wager-options">
+            <button class="seg-btn selected" data-wager="off">Off</button>
+            <button class="seg-btn" data-wager="on">🎲 On</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="section-title">Appearance and sound</h2>
+        <div class="setting-row">
+          <div class="setting-text">
+            <strong>Dark mode</strong>
+            <span>Easier on the eyes in low light.</span>
+          </div>
+          <button class="seg-btn toggle-btn" id="btn-dark" aria-pressed="false">Off</button>
+        </div>
+        <div class="setting-row">
+          <div class="setting-text">
+            <strong>Sound and vibration</strong>
+            <span>A tone for each answer, and a short buzz on phones for wrong answers.</span>
+          </div>
+          <button class="seg-btn toggle-btn" id="btn-sound" aria-pressed="false">Off</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="section-title">Your data</h2>
+        <p class="muted-small">Progress, the daily streak, and leaderboards are kept in this browser. Export them from the Progress page to move them to another device.</p>
+        <div class="admin-actions">
+          <a class="btn btn-ghost" href="#progress">📊 Open Progress</a>
+          <a class="btn btn-ghost" href="#admin">⚙ Admin Panel</a>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="section-title">About</h2>
+        <p class="muted-small">Educational use only. Not medical advice, and not affiliated with NCSBN. See the disclaimer at the bottom of each page.</p>
+      </div>
+    </section>
+
+    <!-- ============ QUIZ ============ -->
+    <section id="screen-quiz" class="screen">
+      <div class="quiz-top">
+        <div class="quiz-top-left">
+          <button class="icon-btn" id="quiz-home" title="Quit to home" aria-label="Quit to home">←</button>
+          <div class="progress-label" id="progress-label">Question 1 of 10</div>
+        </div>
+        <div class="quiz-meta">
+          <div class="meta-pill score" id="quiz-score">Score 0</div>
+          <div class="meta-pill streak" id="quiz-streak">🔥 0</div>
+          <div class="meta-pill timer" id="quiz-timer">⏱ 0s</div>
+          <div class="meta-pill lives" id="quiz-lives" style="display:none">❤️ 3</div>
+        </div>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+
+      <div class="card question-card">
+        <span class="q-tag" id="q-category">Fundamentals</span>
+        <div class="twist-banner" id="q-twist" style="display:none">🔮 What-If scenario — the client’s condition has changed. Answer for this situation.</div>
+        <div class="case-banner" id="q-case" style="display:none"></div>
+        <p class="q-text" id="q-text"></p>
+      </div>
+
+      <div class="wager-row" id="wager-row" style="display:none">
+        <span class="wager-label">Bet on this question:</span>
+        <button class="wager-btn" data-bet="1">1×</button>
+        <button class="wager-btn" data-bet="2">2×</button>
+        <button class="wager-btn" data-bet="3">3×</button>
+      </div>
+
+      <div class="powerups" id="powerups" style="display:none">
+        <button class="pw-btn" id="pw-fifty">50/50 · 2</button>
+        <button class="pw-btn" id="pw-skip">Skip · 1</button>
+        <span class="pw-note">Skip brings the question back at the end of the round.</span>
+      </div>
+
+      <div class="options" id="options"></div>
+
+      <div class="feedback" id="feedback" role="status" aria-live="polite">
+        <div class="feedback-title" id="feedback-title"></div>
+        <div class="feedback-answer" id="feedback-answer"></div>
+        <p class="rationale" id="feedback-rationale"></p>
+      </div>
+
+      <div class="quiz-footer">
+        <button class="btn btn-primary" id="submit-btn" style="display:none">Submit Answer ✓</button>
+        <button class="btn btn-primary" id="next-btn" style="display:none">Next Question →</button>
+        <div class="key-hint">Tip: press <strong>A–E</strong> or <strong>1–5</strong> to answer, <strong>Enter</strong> to continue. Select-all-that-apply questions require you to choose every correct option.</div>
+      </div>
+    </section>
+
+    <!-- ============ RESULTS ============ -->
+    <section id="screen-results" class="screen">
+      <div class="card">
+        <div class="results-hero">
+          <div class="trophy" id="result-trophy">🎉</div>
+          <h2 id="result-title">Round Complete!</h2>
+          <div class="sub" id="result-sub"></div>
+          <div id="high-badge"></div>
+        </div>
+
+        <div class="result-stats">
+          <div class="result-stat"><div class="v" id="res-score">0</div><div class="l">Score</div></div>
+          <div class="result-stat"><div class="v" id="res-accuracy">0%</div><div class="l">Accuracy</div></div>
+          <div class="result-stat"><div class="v" id="res-correct">0/0</div><div class="l">Correct</div></div>
+          <div class="result-stat"><div class="v" id="res-streak">0</div><div class="l">Best Streak</div></div>
+        </div>
+
+        <div class="results-actions">
+          <button class="btn btn-primary" id="play-again">Play Again ↻</button>
+          <button class="btn btn-ghost" id="results-home">Change Settings</button>
+        </div>
+
+        <div class="exam-report" id="exam-report" style="display:none">
+        <h2 class="section-title">Exam Report by NCLEX-RN Area <span class="sub-note">targets from the 2026 test plan</span></h2>
+        <div id="exam-rows"></div>
+        <p class="coverage-note">Each area has only a few items in one exam, so a single miss moves its percentage a lot. Read the band as a rough guide.</p>
+      </div>
+
+      <div class="area-breakdown" id="area-breakdown" style="display:none">
+          <h2 class="section-title">Points by NCLEX Area</h2>
+          <div id="area-rows"></div>
+        </div>
+
+        <div class="earned-badges" id="earned-section" style="display:none">
+          <h2 class="section-title">New Badges This Round</h2>
+          <div class="earned-list" id="earned-list"></div>
+        </div>
+
+        <div class="review">
+          <h2 class="section-title">Review Answers</h2>
+          <div id="review-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ PROGRESS DASHBOARD ============ -->
+    <section id="screen-dash" class="screen">
+      <div class="admin-heading">
+        <div>
+          <h1>Your Progress</h1>
+          <p>Saved in this browser. Export a file to move your progress to another device.</p>
+        </div>
+        <div class="admin-actions">
+          <button class="btn btn-ghost" id="dash-back">← Back to Game</button>
+        </div>
+      </div>
+
+      <div class="stat-grid" id="dash-summary"></div>
+
+      <div class="card">
+        <h2 class="section-title">Last 14 days</h2>
+        <div class="activity" id="dash-activity"></div>
+      </div>
+
+      <div class="card">
+        <h2 class="section-title">Accuracy by NCLEX area</h2>
+        <div id="dash-areas"></div>
+      </div>
+
+      <div class="card">
+        <h2 class="section-title">Leaderboards</h2>
+        <div id="dash-board"></div>
+      </div>
+
+      <div class="card">
+        <h2 class="section-title">Your data</h2>
+        <div class="admin-actions">
+          <button class="btn btn-primary" id="dash-export">Export progress</button>
+          <label class="btn btn-ghost" for="dash-import-file">Import progress</label>
+          <input type="file" id="dash-import-file" accept="application/json" hidden>
+        </div>
+        <button class="reset-link" id="dash-reset">Reset all progress</button>
+      </div>
+    </section>
+
+    <!-- ============ ADMIN PANEL ============ -->
+    <section id="screen-admin" class="screen">
+      <div class="admin-heading">
+        <div>
+          <h1>Question Bank Overview</h1>
+          <p>Review and manage every question used in the trivia game. Changes are saved in this browser and take effect immediately.</p>
+          <p class="hero-links">📖 <a href="https://en.wikipedia.org/wiki/Nursing" target="_blank" rel="noopener noreferrer">Nursing</a> · <a href="https://en.wikipedia.org/wiki/National_Council_Licensure_Examination" target="_blank" rel="noopener noreferrer">NCLEX</a> ↗</p>
+        </div>
+        <div class="admin-actions">
+          <button class="btn btn-primary" id="add-question">＋ Add Question</button>
+          <button class="btn btn-ghost" id="export-bank">Export JSON</button>
+          <button class="btn btn-ghost" id="reset-bank">Reset to Built-in</button>
+          <a class="btn btn-ghost" href="#home" id="admin-back">← Back to Game</a>
+        </div>
+      </div>
+
+      <div class="overview-grid" id="overview-grid"></div>
+
+      <div class="card coverage-card">
+        <h2 class="section-title">NCLEX-RN Test Plan Coverage <a class="section-link" href="https://en.wikipedia.org/wiki/National_Council_Licensure_Examination" target="_blank" rel="noopener noreferrer">About the NCLEX-RN ↗</a></h2>
+        <p class="coverage-note">The shaded band is the official percentage range for each client-needs category; the marker is this bank’s share. Ranges are from the NCSBN 2026 NCLEX-RN Test Plan (effective April 2026), which covers eight subcategories across the Safe and Effective Care Environment and Physiological Integrity client needs.</p>
+        <div id="coverage-rows"></div>
+      </div>
+
+      <div class="card distribution-card">
+        <h2 class="section-title">Questions by Category <span class="sub-note">click a category to open its Wikipedia article</span></h2>
+        <div id="category-bars"></div>
+      </div>
+
+      <div class="card table-card">
+        <div class="table-controls">
+          <input id="search-input" type="search" placeholder="Search questions, rationales, topics…">
+          <select id="filter-category"><option value="All">All categories</option></select>
+          <select id="filter-type">
+            <option value="All">All types</option>
+            <option value="single">Single answer</option>
+            <option value="sata">Select all that apply</option>
+          </select>
+          <span class="result-count" id="result-count"></span>
+        </div>
+        <div class="table-wrap">
+          <table id="questions-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Category</th>
+                <th>Question</th>
+                <th>Type</th>
+                <th>Correct answer(s)</th>
+                <th>NCLEX area</th>
+                <th>Reference</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="questions-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="modal-backdrop" id="editor-modal" style="display:none">
+        <div class="card modal">
+          <h2 id="editor-title">Add Question</h2>
+          <form id="editor-form">
+            <div class="form-row">
+              <label>Category
+                <input id="f-category" list="category-list" required placeholder="e.g. Pharmacology">
+                <datalist id="category-list"></datalist>
+              </label>
+              <label>NCLEX client-needs area
+                <select id="f-testplan"></select>
+              </label>
+            </div>
+            <label>Wikipedia article title
+              <input id="f-wiki" placeholder="e.g. Heart_failure">
+            </label>
+            <label>Question
+              <textarea id="f-question" rows="3" required placeholder="Enter the NCLEX-style question text"></textarea>
+            </label>
+            <label class="check-label">
+              <input type="checkbox" id="f-sata"> Select-all-that-apply (allow multiple correct answers)
+            </label>
+            <fieldset class="options-fieldset">
+              <legend>Answer options — check the correct answer(s)</legend>
+              <div class="options-grid" id="f-options"></div>
+            </fieldset>
+            <label>Rationale
+              <textarea id="f-rationale" rows="3" required placeholder="Explain why the answer is correct"></textarea>
+            </label>
+            <div class="modal-actions">
+              <button type="button" class="btn btn-ghost" id="editor-cancel">Cancel</button>
+              <button type="submit" class="btn btn-primary">Save Question</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <footer class="disclaimer">
+    <strong>Educational use only.</strong> This app is for NCLEX study. It is not medical advice, nursing instruction, or a substitute for clinical judgment.
+    Not affiliated with or endorsed by NCSBN; NCLEX is a registered trademark of NCSBN.
+    Questions simplify real care, and doses, values, and guidelines change or vary by setting. Check the current drug label, your facility policy, and your instructor or pharmacist before using any number from this app for patient care.
+    Wikipedia links are for reference only and are not endorsed.
+  </footer>
+
+  <div id="toast-container"></div>
+
+  <script src="questions.js"></script>
+  <script src="hypotheticals.js"></script>
+  <script src="modes.js"></script>
+  <script src="progress.js"></script>
+  <script src="dashboard.js"></script>
+  <script src="game.js"></script>
+  <script src="admin.js"></script>
+  <script>
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('sw.js');
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+{
+  "name": "nclex-trivia-game",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Static NCLEX-style nursing trivia game. Educational use only.",
+  "scripts": {
+    "test": "node --test tests/",
+    "zip": "node scripts/make-zip.js"
+  }
+}

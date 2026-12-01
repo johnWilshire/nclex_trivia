@@ -52,4 +52,6 @@ The question bank has not been reviewed by a clinician yet. `questions.md` recor
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT — see [LICENSE](LICENSE). © 2026 John Wilshire.
+
+NCLEX® is a registered trademark of the National Council of State Boards of Nursing, Inc. This project is not affiliated with or endorsed by NCSBN.

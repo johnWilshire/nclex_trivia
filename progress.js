@@ -15,8 +15,18 @@ function emptyProgress() {
     activity: {},
     leaderboard: {},
     rounds: 0,
-    settings: { dark: false, sound: false, lives: false, weak: false, wager: false }
+    settings: { theme: 'auto', sound: false, lives: false, weak: false, wager: false }
   };
+}
+
+/* Older saves stored a boolean `dark`; map it to the three-way theme setting. */
+function normalizeSettings(settings) {
+  const src = settings || {};
+  const s = Object.assign({}, emptyProgress().settings, src);
+  if (!src.theme) s.theme = src.dark === true ? 'dark' : 'auto';
+  if (!['auto', 'light', 'dark'].includes(s.theme)) s.theme = 'auto';
+  delete s.dark;
+  return s;
 }
 
 function todayKey(date = new Date()) {
@@ -41,7 +51,9 @@ function loadProgress() {
   try {
     const raw = localStorage.getItem(PROGRESS_KEY);
     if (!raw) return emptyProgress();
-    return Object.assign(emptyProgress(), JSON.parse(raw));
+    const p = Object.assign(emptyProgress(), JSON.parse(raw));
+    p.settings = normalizeSettings(p.settings);
+    return p;
   } catch (e) {
     return emptyProgress();
   }

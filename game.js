@@ -125,6 +125,8 @@ const state = {
 /* ---------- DOM / text helpers ---------- */
 const $ = id => document.getElementById(id);
 
+const DARK_QUERY = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+
 const ROUTE_TO_SCREEN = { home: 'screen-home', settings: 'screen-settings', admin: 'screen-admin', progress: 'screen-dash' };
 const SCREEN_TO_ROUTE = { 'screen-home': 'home', 'screen-settings': 'settings', 'screen-admin': 'admin', 'screen-dash': 'progress' };
 
@@ -776,11 +778,23 @@ function readCustomBank() {
   }
 }
 
+function resolveDarkTheme(pref) {
+  if (pref === 'dark') return true;
+  if (pref === 'light') return false;
+  return !!(DARK_QUERY && DARK_QUERY.matches);
+}
+
+function applyTheme() {
+  const dark = resolveDarkTheme(progress.settings.theme);
+  document.body.classList.toggle('dark', dark);
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', dark ? '#0f172a' : '#0d9488');
+}
+
 function applySettings() {
   const s = progress.settings;
-  document.body.classList.toggle('dark', s.dark);
-  $('btn-dark').textContent = s.dark ? 'On' : 'Off';
-  $('btn-dark').setAttribute('aria-pressed', String(s.dark));
+  applyTheme();
+  setSegment('theme-options', s.theme, 'data-theme');
   $('btn-sound').textContent = s.sound ? 'On' : 'Off';
   $('btn-sound').setAttribute('aria-pressed', String(s.sound));
   setSegment('lives-options', s.lives ? 'on' : 'off', 'data-setting');
@@ -903,11 +917,20 @@ $('btn-dash').addEventListener('click', () => {
   showScreen('screen-dash');
 });
 $('dash-back').addEventListener('click', () => showScreen('screen-home'));
-$('btn-dark').addEventListener('click', () => {
-  progress.settings.dark = !progress.settings.dark;
-  saveProgress(progress);
-  applySettings();
+document.querySelectorAll('#theme-options .seg-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    progress.settings.theme = btn.dataset.theme;
+    saveProgress(progress);
+    applySettings();
+  });
 });
+if (DARK_QUERY) {
+  const onSchemeChange = () => {
+    if (progress.settings.theme === 'auto') applyTheme();
+  };
+  if (DARK_QUERY.addEventListener) DARK_QUERY.addEventListener('change', onSchemeChange);
+  else if (DARK_QUERY.addListener) DARK_QUERY.addListener(onSchemeChange);
+}
 $('btn-sound').addEventListener('click', () => {
   progress.settings.sound = !progress.settings.sound;
   saveProgress(progress);
@@ -940,6 +963,7 @@ $('dash-import-file').addEventListener('change', e => {
     if (!confirm('Replace this browser’s progress with the file’s contents?')) return;
     stats = Object.assign(defaultStats(), data.stats || {});
     progress = Object.assign(emptyProgress(), data.progress);
+    progress.settings = normalizeSettings(progress.settings);
     saveStats();
     saveProgress(progress);
     if (data.customBank) localStorage.setItem(BANK_KEY, JSON.stringify(data.customBank));
@@ -950,7 +974,7 @@ $('dash-reset').addEventListener('click', () => {
   if (!confirm('Reset all progress, including spaced review, the daily streak, leaderboards, and badges?')) return;
   stats = defaultStats();
   progress = emptyProgress();
-  progress.settings = Object.assign(emptyProgress().settings, { dark: false, sound: false, lives: false, weak: false });
+  progress.settings = Object.assign(emptyProgress().settings, { theme: 'auto', sound: false, lives: false, weak: false });
   saveStats();
   saveProgress(progress);
   location.reload();

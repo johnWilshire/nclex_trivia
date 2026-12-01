@@ -1,6 +1,6 @@
 /* Offline cache for the app shell. Bump CACHE_NAME whenever a file in ASSETS changes,
    otherwise returning visitors keep the old cached files. */
-const CACHE_NAME = 'nclex-prep-v3';
+const CACHE_NAME = 'nclex-prep-v5';
 const ASSETS = [
   './',
   './index.html',

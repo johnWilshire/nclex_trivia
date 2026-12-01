@@ -12,7 +12,30 @@
   <meta name="theme-color" content="#0d9488">
 </head>
 <body>
+  <script>
+    /* Apply the saved (or device) theme before first paint to avoid a light flash. */
+    (function () {
+      try {
+        var saved = JSON.parse(localStorage.getItem('nclexProgress_v2') || '{}');
+        var s = (saved && saved.settings) || {};
+        var pref = s.theme || (s.dark === true ? 'dark' : 'auto');
+        var dark = pref === 'dark' || (pref !== 'light' &&
+          window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        if (dark) {
+          document.body.classList.add('dark');
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute('content', '#0f172a');
+        }
+      } catch (e) { /* storage unavailable */ }
+    })();
+  </script>
+
   <div class="app">
+    <p class="study-notice" role="note">
+      <span class="study-notice-icon" aria-hidden="true">⚠️</span>
+      <span><strong>Study aid only</strong> — not medical advice. Always verify doses, values, and guidelines before clinical use.</span>
+    </p>
+
     <header class="app-header">
       <div class="brand" id="brand-home" title="Back to home">
         <div class="brand-icon">✚</div>
@@ -95,7 +118,7 @@
         </div>
         <div class="start-wrap">
           <button class="btn btn-primary start-btn" id="start-btn">Start Quiz →</button>
-          <div class="start-hint">More options (lives, weak-spot focus, confidence wagers, dark mode) are in <a href="#settings" class="inline-link">Settings</a>.</div>
+          <div class="start-hint">More options (lives, weak-spot focus, confidence wagers, theme) are in <a href="#settings" class="inline-link">Settings</a>.</div>
         </div>
       </div>
 
@@ -157,10 +180,14 @@
         <h2 class="section-title">Appearance and sound</h2>
         <div class="setting-row">
           <div class="setting-text">
-            <strong>Dark mode</strong>
-            <span>Easier on the eyes in low light.</span>
+            <strong>Theme</strong>
+            <span>Auto follows your device’s light or dark appearance. Light and Dark force one look.</span>
           </div>
-          <button class="seg-btn toggle-btn" id="btn-dark" aria-pressed="false">Off</button>
+          <div class="segmented" id="theme-options">
+            <button class="seg-btn selected" data-theme="auto">Auto</button>
+            <button class="seg-btn" data-theme="light">☀️ Light</button>
+            <button class="seg-btn" data-theme="dark">🌙 Dark</button>
+          </div>
         </div>
         <div class="setting-row">
           <div class="setting-text">
@@ -182,7 +209,8 @@
 
       <div class="card">
         <h2 class="section-title">About</h2>
-        <p class="muted-small">Educational use only. Not medical advice, and not affiliated with NCSBN. See the disclaimer at the bottom of each page.</p>
+        <p class="muted-small"><strong>Educational use only.</strong> This app is not medical advice, nursing instruction, or clinical guidance, and it is not affiliated with or endorsed by NCSBN. Read the full disclaimer at the bottom of the app before relying on anything here.</p>
+        <p class="muted-small">© 2026 John Wilshire. Released under the <a href="LICENSE">MIT License</a>. NCLEX® is a registered trademark of the National Council of State Boards of Nursing, Inc.</p>
       </div>
     </section>
 
@@ -420,11 +448,28 @@
     </section>
   </div>
 
-  <footer class="disclaimer">
-    <strong>Educational use only.</strong> This app is for NCLEX study. It is not medical advice, nursing instruction, or a substitute for clinical judgment.
-    Not affiliated with or endorsed by NCSBN; NCLEX is a registered trademark of NCSBN.
-    Questions simplify real care, and doses, values, and guidelines change or vary by setting. Check the current drug label, your facility policy, and your instructor or pharmacist before using any number from this app for patient care.
-    Wikipedia links are for reference only and are not endorsed.
+  <footer class="disclaimer" id="disclaimer" role="contentinfo">
+    <div class="disclaimer-card">
+      <div class="disclaimer-head">
+        <span class="disclaimer-icon" aria-hidden="true">⚠️</span>
+        <div>
+          <strong class="disclaimer-title">Educational use only — not medical advice</strong>
+          <p class="disclaimer-lead">This app is an NCLEX study aid. It is not nursing instruction, clinical guidance, or a substitute for professional judgment and your facility’s policies.</p>
+        </div>
+      </div>
+      <ul class="disclaimer-points">
+        <li><strong>Verify every number.</strong> Doses, lab values, and guidelines change over time and vary by setting. Check the current drug label, your facility policy, and your instructor or pharmacist before using any number from this app for patient care.</li>
+        <li><strong>No affiliation.</strong> This app is not affiliated with, endorsed by, or sponsored by NCSBN. NCLEX® is a registered trademark of the National Council of State Boards of Nursing, Inc.</li>
+        <li><strong>Simplified content.</strong> Questions simplify real care and may contain errors or outdated guidance. External links, including Wikipedia, are for reference only and are not endorsed.</li>
+      </ul>
+      <div class="disclaimer-meta">
+        <span>© 2026 John Wilshire.</span>
+        <span class="disclaimer-dot" aria-hidden="true">·</span>
+        <span>Released under the <a href="LICENSE">MIT License</a>.</span>
+        <span class="disclaimer-dot" aria-hidden="true">·</span>
+        <span>Built for study, not for clinical use.</span>
+      </div>
+    </div>
   </footer>
 
   <div id="toast-container"></div>

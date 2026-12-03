@@ -7,3 +7,6 @@ graphify-out/
 .DS_Store
 node_modules/
 *.zip
+
+# Preview build (approved + pending)
+dist/questions.preview.js

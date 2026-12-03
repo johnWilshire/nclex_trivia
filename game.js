@@ -84,7 +84,8 @@ function applySavedBank() {
     if (raw === null) return;
     const custom = JSON.parse(raw);
     if (Array.isArray(custom)) {
-      QUESTION_BANK.splice(0, QUESTION_BANK.length, ...custom);
+      const usable = custom.filter(q => q && q.status !== 'rejected');
+      QUESTION_BANK.splice(0, QUESTION_BANK.length, ...usable);
     }
   } catch (e) { /* corrupt saved bank — fall back to built-in questions */ }
 }
@@ -163,6 +164,26 @@ function shuffle(array) {
     [arr[i], arr[j]] = [arr[j], arr[i]];
   }
   return arr;
+}
+
+/* ---------- Deck sampling ----------
+   Keep a shuffled deck per mode/category/pool so consecutive rounds deal new
+   cards instead of re-rolling the same bank each time. A deck only reshuffles
+   after it has been exhausted. */
+const questionDecks = new Map();
+
+function deckSignature(pool) {
+  const ids = pool.map(q => String(q.id)).sort();
+  return `${pool.length}:${hashSeed(ids.join(','))}`;
+}
+
+function dealQuestions(mode, pool, count, orderPool) {
+  const ordering = progress.settings.weak ? 'weak' : 'shuffle';
+  const key = `${mode}|${selectedCategory}|${ordering}|${deckSignature(pool)}`;
+  const remaining = questionDecks.get(key) || [];
+  const result = dealFromDeck(remaining, pool, count, orderPool);
+  questionDecks.set(key, result.deck);
+  return result.cards;
 }
 
 function letter(i) { return String.fromCharCode(65 + i); }
@@ -407,14 +428,14 @@ function startGame(modeOverride) {
     else if (mode === 'whatif') source = HYPOTHETICAL_BANK;
     else if (mode === 'mixed') source = QUESTION_BANK.concat(HYPOTHETICAL_BANK);
     else source = QUESTION_BANK;
-    let pool = selectedCategory === 'All'
+    const pool = selectedCategory === 'All'
       ? source.slice()
       : source.filter(q => q.category === selectedCategory);
-    pool = progress.settings.weak
-      ? weightedOrder(pool, q => weakWeight(progress, q), Math.random)
-      : shuffle(pool);
     const count = selectedCount === 'all' ? pool.length : Math.min(selectedCount, pool.length);
-    queue = pool.slice(0, count);
+    const orderPool = progress.settings.weak
+      ? items => weightedOrder(items, q => weakWeight(progress, q), Math.random)
+      : items => shuffle(items);
+    queue = dealQuestions(mode, pool, count, orderPool);
   }
 
   if (!queue.length) {
@@ -1007,6 +1028,7 @@ document.addEventListener('keydown', e => {
 /* ---------- Called by the admin editor after it saves changes ---------- */
 window.refreshQuestionBank = function () {
   applySavedBank();
+  questionDecks.clear();
   renderCategoryButtons();
   updateStatsDisplay();
 };

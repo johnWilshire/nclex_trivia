@@ -1,6 +1,6 @@
 # NCLEX Prep — Nursing Trivia Game
 
-A static NCLEX-style nursing trivia game. No server, no build step, no dependencies. Open `index.html` in a browser, or host it on any static host.
+A static NCLEX-style nursing trivia game. No server and no dependencies. Open `index.html` in a browser, or host it on any static host. Question sources are split into topic files and compiled into `dist/questions.js`, which is committed, so the app still runs without a build step.
 
 **Educational use only.** Not medical advice, not affiliated with NCSBN (NCLEX is an NCSBN trademark). See the disclaimer at the bottom of the app.
 
@@ -25,9 +25,26 @@ After changing any app file, bump `CACHE_NAME` in `sw.js` (for example `nclex-pr
 ## Scripts
 
 ```bash
-npm test        # content and logic tests (Node built-in test runner)
-npm run zip     # build ../nclex_trivia_game.zip for sharing, excluding docs/
+npm run build          # validate questions/ and regenerate dist/questions.js
+npm run build:preview  # include pending questions -> dist/questions.preview.js
+npm test               # check the build is current, then run content and logic tests
+npm run zip            # build ../nclex_trivia_game.zip for sharing, excluding docs/
 ```
+
+## Adding or editing questions
+
+1. Edit the matching file in `questions/` (one file per topic), or add a new topic file that defines `const TOPIC_QUESTIONS = [...]`.
+2. Set `status` to `approved`, `pending`, or `rejected`. Only approved items ship in `dist/questions.js`; pending items appear in the preview build; rejected items are dropped.
+3. Mark items used by Priority mode with `priority: true` and calculation items with `calc: true`. The build derives `PRIORITY_IDS` and `CALC_IDS` automatically.
+4. Run `npm run build`, then `npm test`.
+
+Item `id`s are stable identifiers used by saved progress and browser overrides. Never renumber existing ids.
+
+## Question sampling
+
+Standard, What-If, Mixed, Priority, and Calculation modes deal from a shuffled deck rather than re-shuffling the whole pool every round. Consecutive rounds continue where the previous round stopped, so a question normally does not return until the deck has been exhausted. The deck is kept per mode/category and resets when the bank or the weak-spot setting changes.
+
+Two cases still repeat by design: choosing **All** questions in a round deals the whole pool, and a category with fewer questions than the round length cannot fill a round without reusing cards.
 
 ## Project layout
 
@@ -35,9 +52,12 @@ npm run zip     # build ../nclex_trivia_game.zip for sharing, excluding docs/
 |---|---|
 | `index.html` | All screens: home, quiz, results, progress, settings, admin |
 | `styles.css`, `admin.css` | Game styles; admin panel and mobile styles |
-| `questions.js` | Main question bank plus the NCLEX test-plan coverage metadata |
+| `questions/` | Question source, one file per topic; `status` controls what ships |
+| `meta.js` | NCLEX test-plan targets and id-to-area mapping (build source) |
+| `scripts/build-bank.js` | Validates source and generates `dist/questions.js` |
+| `dist/questions.js` | Generated bank loaded by the app; do not edit by hand |
 | `hypotheticals.js` | What-If questions (same topics, changed client condition) |
-| `modes.js` | Priority, calculation, and case-study definitions |
+| `cases.js` | Case-study questions grouped by client scenario |
 | `progress.js` | Spaced repetition, daily challenge, streaks, leaderboards, import/export |
 | `dashboard.js` | Progress dashboard and export file |
 | `game.js` | Game flow, scoring, badges, routing |
@@ -45,6 +65,8 @@ npm run zip     # build ../nclex_trivia_game.zip for sharing, excluding docs/
 | `manifest.json`, `sw.js`, `icon.svg` | Installable app and offline cache |
 | `questions.md` | Coverage targets, answer review, and known issues |
 | `tests/` | Test suite |
+
+Case studies are grouped by `caseId`; each group presents linked questions against the same client scenario. Add three or more validated items under a unique `caseId` when creating a new study.
 
 ## Content status
 

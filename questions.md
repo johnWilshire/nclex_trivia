@@ -246,8 +246,8 @@ Items added for the Priority, Calculation, and Case Study modes, and for the Exa
 | Ids / source | Used by | What was added |
 |---|---|---|
 | 159–163 (in `QUESTION_BANK`) | Calculation mode, coverage | Digoxin tablets (2 tablets), amoxicillin volume (10 mL), heparin pump rate (24 mL/hr), IV drip rate (42 gtt/min), weight-based pediatric dose (3.3 mL). Each answer was recomputed by hand. |
-| `CASE_BANK` in `modes.js` | Case Study mode | Three client scenarios with three linked questions each: post-op hypovolemia or sepsis (`post_op`), heart failure admission (`heart_failure`), and a child with suspected epiglottitis (`pediatric_airway`). |
-| `PRIORITY_IDS` in `modes.js` | Priority mode | Eleven existing "first" or "immediate" items (11, 15, 16, 25, 42, 52, 53, 56, 101, 102, 119). |
+| `CASE_BANK` in `cases.js` | Case Study mode | Three client scenarios with three linked questions each: post-op hypovolemia or sepsis (`post_op`), heart failure admission (`heart_failure`), and a child with suspected epiglottitis (`pediatric_airway`). |
+| `priority: true` flags in `questions/` | Priority mode | Derived into `PRIORITY_IDS` at build time from existing "first" or "immediate" items. |
 
 Coverage after adding the five calculation items (130 items total): all eight 2026 areas remain inside their ranges. Pharmacological and Parenteral Therapies is 17.7% (range 13–19%).
 
@@ -261,30 +261,81 @@ Coverage after adding the five calculation items (130 items total): all eight 20
 
 ## 8. Review metadata (for the clinician review pass)
 
-Every item can carry a `review` object. Nothing in the app requires it yet, but the admin overview counts items marked as reviewed.
+Each item carries a `status` field. The build uses it to decide what ships, and the admin panel can filter and flag items.
+
+```js
+status: 'approved'           // 'approved' (ships) | 'pending' (preview only) | 'rejected' (excluded)
+```
+
+- `approved` is the default when the field is omitted, so existing items keep working.
+- `pending` appears in `npm run build:preview`, not in the normal build.
+- `rejected` is dropped from every build.
+- An optional `review` object can still record the clinician sign-off details:
 
 ```js
 review: {
-  status: 'reviewed',          // 'unreviewed' (default) | 'reviewed' | 'needs-update'
   reviewer: 'Name, RN, MSN',   // who checked the item
   date: '2026-06-01',          // when it was checked
-  source: 'ACC/AHA 2025 hypertension guideline, section 4'  // the guideline or label the answer rests on
+  source: 'ACC/AHA 2025 hypertension guideline, section 4'
 }
 ```
 
-- `unreviewed` is the default, so nothing changes until someone signs off an item.
-- `needs-update` marks an item whose guideline has changed. It stays in the bank until it is fixed.
-- The admin overview shows the count of items marked `reviewed` out of the total.
-- Hypothetical and case-study items live in their own files (`hypotheticals.js`, `modes.js`). Add a `review` object to them in the same way.
+- Hypothetical and case-study items live in their own files (`hypotheticals.js`, `cases.js`). They do not use the `status` build filter.
 
 ### Status as of this pass
 
-- 0 of 139 main-bank items are marked reviewed.
+- 0 of 145 main-bank items are marked reviewed (all 145 are `status: 'approved'` but none has a clinician `review` record).
 - 0 of 14 What-If items and 0 of 9 case-study items are marked reviewed.
-- Items added in this pass (ids 159–172, the case study items, and the What-If items) are my own writing and need a clinician's check first.
+- Items added in this pass (id 48 and ids 173–177, plus the earlier 159–172, the case study items, and the What-If items) are my own writing and need a clinician's check first.
 
 ## 9. Coverage changes in this pass
 
 - Added nine items (ids 164–172) to the thin areas: Emergency Care (3), Oncology (3), and Fluids & Electrolytes (3, including two select-all items).
 - Moved three items to keep Physiological Adaptation within its 2026 band (17% maximum): radiation skin care (168) to Basic Care and Comfort, and hypoglycemia (166) and fluid volume excess (172) to Reduction of Risk Potential.
 - Result (139 items): every area is inside its 2026 range.
+
+## 10. Coverage changes in this pass (priority, triage, safety additions)
+
+Closed the remaining gaps flagged in §5 and the unused-id note in §6.4, without pushing any 2026 area out of range. Six items added:
+
+| Id | Category | Test plan | Type | Topic |
+|---|---|---|---|---|
+| 48 | Fundamentals | Safety and Infection Prevention and Control | single | MRSA contact precautions (fills the unused-id gap) |
+| 173 | Management of Care | Management of Care | single | Four-client priority — post–AAA-repair hemorrhage |
+| 174 | Management of Care | Management of Care | single | Four-client priority — tracheostomy airway |
+| 175 | Management of Care | Management of Care | single | Assignment — RN vs. LPN (unstable client + blood transfusion) |
+| 176 | Emergency Care | Reduction of Risk Potential | single | Mass-casualty triage — red (immediate) |
+| 177 | Gerontology | Safety and Infection Prevention and Control | SATA | Older-adult fall-risk factors |
+
+- Items 173 and 174 are marked `priority: true`, so the build includes them in `PRIORITY_IDS` and the new four-client items appear in Priority mode. The assignment item (175) and triage item (176) are kept out to match the existing convention (only single-answer "first"/"immediate" items are listed there).
+- Four-client priority items go from two (Q101, Q119) to four (adding Q173, Q174) — still short of the "3–4 more" goal, but the assignment item (175) also exercises prioritization.
+- Mass-casualty triage now has two items: green (Q57) and red (Q176).
+
+**Result (145 items):** all eight 2026 areas remain inside their ranges at this point in the bank history.
+
+| Area | Items | Share | 2026 range |
+|---|---|---|---|
+| Management of Care | 29 | 20.0% | 15–21% ✓ |
+| Safety and Infection Prevention and Control | 17 | 11.7% | 10–16% ✓ |
+| Health Promotion and Maintenance | 11 | 7.6% | 6–12% ✓ |
+| Psychosocial Integrity | 11 | 7.6% | 6–12% ✓ |
+| Basic Care and Comfort | 11 | 7.6% | 6–12% ✓ |
+| Pharmacological and Parenteral Therapies | 24 | 16.6% | 13–19% ✓ |
+| Reduction of Risk Potential | 19 | 13.1% | 9–15% ✓ |
+| Physiological Adaptation | 23 | 15.9% | 11–17% ✓ |
+
+SATA is 14 of 145 (9.7%), clearing the 8% floor at this point in the bank history. `npm test` passes (79/79), and the scripted integrity checks (no duplicate ids, no duplicate options, in-range answers, rationale > 20 chars, wiki present) report zero issues.
+
+## 11. Repeat reduction
+
+Standard, What-If, Mixed, Priority, and Calculation modes now deal from a shuffled deck instead of re-shuffling the full pool every round. Consecutive rounds consume the next cards, and the deck reshuffles only after it is exhausted, so an item normally does not reappear until every item in that mode/category has been seen. The deck is tracked per mode, category, and weak-spot setting, and it resets when the bank changes. A round set to **All** still deals the whole pool, and a category smaller than the round length still repeats within the round.
+
+## 12. Drug-interaction additions
+
+Added seven Pharmacology items (178–184) covering grapefruit with simvastatin, sildenafil with nitrates, metronidazole and alcohol, NSAIDs with lithium, furosemide-associated hypokalemia with digoxin, lisinopril with spironolactone, and iron with levothyroxine. The items emphasize assessment, monitoring, and contacting the prescriber rather than independently changing therapy. Metronidazole teaching is explicitly framed as current product-label guidance because evidence for the classic disulfiram-like mechanism is debated.
+
+The bank had 152 questions at this point. As requested, coverage of topics takes precedence over matching every official percentage range: Pharmacological and Parenteral Therapies was 31/152 (20.4%), above its 13–19% reference range; all eight client-needs areas had questions.
+
+## 13. Case studies and triage
+
+Added three linked case studies (nine questions total): suspected sepsis in an older adult, diabetic ketoacidosis, and postpartum hemorrhage. Added four mass-casualty START triage items (185–188) covering respiratory rate, perfusion, mental status, and the apneic-client airway-reposition step. Triage content is protocol-specific; follow local incident command and facility guidance.

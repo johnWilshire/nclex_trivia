@@ -388,6 +388,12 @@
             <option value="single">Single answer</option>
             <option value="sata">Select all that apply</option>
           </select>
+          <select id="filter-status">
+            <option value="All">All statuses</option>
+            <option value="approved">Approved</option>
+            <option value="pending">Pending</option>
+            <option value="rejected">Rejected</option>
+          </select>
           <span class="result-count" id="result-count"></span>
         </div>
         <div class="table-wrap">
@@ -398,6 +404,7 @@
                 <th>Category</th>
                 <th>Question</th>
                 <th>Type</th>
+                <th>Status</th>
                 <th>Correct answer(s)</th>
                 <th>NCLEX area</th>
                 <th>Reference</th>
@@ -422,9 +429,18 @@
                 <select id="f-testplan"></select>
               </label>
             </div>
-            <label>Wikipedia article title
-              <input id="f-wiki" placeholder="e.g. Heart_failure">
-            </label>
+            <div class="form-row">
+              <label>Review status
+                <select id="f-status">
+                  <option value="approved">Approved — ships in the game</option>
+                  <option value="pending">Pending — preview only</option>
+                  <option value="rejected">Rejected — excluded</option>
+                </select>
+              </label>
+              <label>Wikipedia article title
+                <input id="f-wiki" placeholder="e.g. Heart_failure">
+              </label>
+            </div>
             <label>Question
               <textarea id="f-question" rows="3" required placeholder="Enter the NCLEX-style question text"></textarea>
             </label>
@@ -474,9 +490,9 @@
 
   <div id="toast-container"></div>
 
-  <script src="questions.js"></script>
+  <script src="dist/questions.js"></script>
   <script src="hypotheticals.js"></script>
-  <script src="modes.js"></script>
+  <script src="cases.js"></script>
   <script src="progress.js"></script>
   <script src="dashboard.js"></script>
   <script src="game.js"></script>

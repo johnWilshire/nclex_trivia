@@ -13,7 +13,7 @@ const P = require('../progress.js');
 function loadBank() {
   const ctx = {};
   vm.createContext(ctx);
-  for (const file of ['questions.js', 'hypotheticals.js']) {
+  for (const file of ['dist/questions.js', 'hypotheticals.js']) {
     vm.runInContext(fs.readFileSync(path.join(__dirname, '..', file), 'utf8'), ctx);
   }
   return {
@@ -171,6 +171,54 @@ describe('weak-spot weighting', () => {
     assert.equal(new Set(order.map(x => x.id)).size, 40);
     const firstHalfHeavy = order.slice(0, 20).filter(x => x.w === 10).length;
     assert.ok(firstHalfHeavy > 14, `expected heavy items first, got ${firstHalfHeavy}/20`);
+  });
+});
+
+describe('deck dealing', () => {
+  const pool = Array.from({ length: 25 }, (_, i) => ({ id: i + 1 }));
+  const inOrder = items => items.slice();
+
+  test('consecutive rounds deal new cards until the deck is exhausted', () => {
+    let deck = [];
+    const first = P.dealFromDeck(deck, pool, 10, inOrder);
+    deck = first.deck;
+    const second = P.dealFromDeck(deck, pool, 10, inOrder);
+    deck = second.deck;
+    const third = P.dealFromDeck(deck, pool, 5, inOrder);
+
+    const ids = [...first.cards, ...second.cards, ...third.cards].map(q => q.id);
+    assert.equal(ids.length, 25);
+    assert.equal(new Set(ids).size, 25);
+  });
+
+  test('a deck only reshuffles after it runs out', () => {
+    let calls = 0;
+    const order = items => { calls++; return items.slice(); };
+    const first = P.dealFromDeck([], pool, 3, order);
+    assert.equal(calls, 1);
+    const second = P.dealFromDeck(first.deck, pool, 3, order);
+    assert.equal(calls, 1);
+    assert.notDeepEqual(first.cards.map(q => q.id), second.cards.map(q => q.id));
+  });
+
+  test('refilling mid-round never repeats a card within that round', () => {
+    const small = Array.from({ length: 12 }, (_, i) => ({ id: i + 1 }));
+    const first = P.dealFromDeck([], small, 10, inOrder);
+    const second = P.dealFromDeck(first.deck, small, 10, inOrder);
+    const ids = second.cards.map(q => q.id);
+    assert.equal(ids.length, 10);
+    assert.equal(new Set(ids).size, 10);
+  });
+
+  test('stale ids left by a changed bank are skipped', () => {
+    const result = P.dealFromDeck([999, 1, 2], [{ id: 1 }, { id: 2 }, { id: 3 }], 3, inOrder);
+    assert.deepEqual(result.cards.map(q => q.id), [1, 2, 3]);
+  });
+
+  test('an empty pool deals no cards', () => {
+    const result = P.dealFromDeck([], [], 10, inOrder);
+    assert.deepEqual(result.cards, []);
+    assert.deepEqual(result.deck, []);
   });
 });
 

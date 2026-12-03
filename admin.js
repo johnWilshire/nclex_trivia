@@ -103,12 +103,12 @@ function coverageRows() {
 function renderOverview() {
   const categories = new Set(bank.map(q => q.category));
   const sataCount = bank.filter(isSata).length;
-  const wikiCount = bank.filter(q => Boolean(q.wiki)).length;
   const missingRationale = bank.filter(q => !q.rationale || !String(q.rationale).trim()).length;
   const avgOptions = bank.length
     ? (bank.reduce((sum, q) => sum + (q.options ? q.options.length : 0), 0) / bank.length).toFixed(1)
     : '0.0';
-  const reviewedCount = bank.filter(q => q.review && q.review.status === 'reviewed').length;
+  const approvedCount = bank.filter(q => (q.status || 'approved') === 'approved').length;
+  const pendingCount = bank.filter(q => q.status === 'pending').length;
   const rows = coverageRows();
   const inRange = rows.filter(r => r.status === 'ok').length;
 
@@ -116,9 +116,9 @@ function renderOverview() {
     [bank.length, 'Total Questions'],
     [categories.size, 'Categories'],
     [sataCount, 'Select-All Questions'],
-    [wikiCount, 'Wikipedia Links'],
     [`${inRange}/${rows.length}`, 'Areas In Target Range'],
-    [`${reviewedCount}/${bank.length}`, 'Clinician Reviewed'],
+    [`${approvedCount}/${bank.length}`, 'Approved Items'],
+    [pendingCount, 'Pending Review'],
     [missingRationale, 'Missing Rationales'],
     [avgOptions, 'Avg. Options']
   ];
@@ -172,10 +172,12 @@ function renderTable() {
   const term = $('search-input').value.trim().toLowerCase();
   const cat = $('filter-category').value;
   const type = $('filter-type').value;
+  const statusFilter = $('filter-status').value;
 
   const rows = bank.map((q, i) => ({ q, i })).filter(({ q }) => {
     if (cat !== 'All' && q.category !== cat) return false;
     if (type !== 'All' && (isSata(q) ? 'sata' : 'single') !== type) return false;
+    if (statusFilter !== 'All' && (q.status || 'approved') !== statusFilter) return false;
     if (!term) return true;
     const haystack = [q.question, q.rationale, q.category, testplanOf(q), q.wiki, ...(q.options || [])].join(' ').toLowerCase();
     return haystack.includes(term);
@@ -185,12 +187,14 @@ function renderTable() {
   const body = $('questions-body');
 
   if (!rows.length) {
-    body.innerHTML = `<tr><td colspan="8" class="empty-state">No questions match your filters.</td></tr>`;
+    body.innerHTML = `<tr><td colspan="9" class="empty-state">No questions match your filters.</td></tr>`;
     return;
   }
 
   body.innerHTML = rows.map(({ q, i }) => {
     const answers = correctIndices(q);
+    const status = ['approved', 'pending', 'rejected'].includes(q.status) ? q.status : 'approved';
+    const flagLabel = status === 'approved' ? 'Flag' : 'Approve';
     const answerText = answers.length
       ? answers.map(a => `<strong>${String.fromCharCode(65 + a)}</strong> ${escapeHtml(q.options[a] || '')}`).join('<br>')
       : '<span style="color:var(--red)">No answer set</span>';
@@ -203,12 +207,14 @@ function renderTable() {
           <span class="q-meta" title="${escapeHtml(q.rationale)}">${escapeHtml(q.rationale || 'No rationale')}</span>
         </td>
         <td data-label="Type"><span class="type-badge ${isSata(q) ? 'sata' : 'single'}">${isSata(q) ? 'Select all' : 'Single'}</span></td>
+        <td data-label="Status"><span class="status-badge ${status}">${status}</span></td>
         <td class="answer-cell" data-label="Correct">${answerText}</td>
         <td class="answer-cell" data-label="NCLEX area">${wikiLink(testplanWiki(testplanOf(q)), testplanOf(q))}</td>
         <td data-label="Reference">${wikiLink(q.wiki, q.wiki ? q.wiki.replace(/_/g, ' ') : '')}</td>
         <td data-label="Actions">
           <div class="row-actions">
             <button class="mini-btn" data-action="edit" data-index="${i}">Edit</button>
+            <button class="mini-btn" data-action="flag" data-index="${i}">${flagLabel}</button>
             <button class="mini-btn danger" data-action="delete" data-index="${i}">Delete</button>
           </div>
         </td>
@@ -276,6 +282,7 @@ function openEditor(question) {
   $('editor-title').textContent = question ? 'Edit Question' : 'Add Question';
   $('f-category').value = question ? question.category : '';
   $('f-testplan').value = question ? testplanOf(question) : (TESTPLANS[0] && TESTPLANS[0].name);
+  $('f-status').value = question ? (question.status || 'approved') : 'approved';
   $('f-wiki').value = question ? (question.wiki || '') : '';
   $('f-question').value = question ? question.question : '';
   $('f-rationale').value = question ? (question.rationale || '') : '';
@@ -308,8 +315,10 @@ function saveEditor(e) {
   if (!answers.length) { alert('Please mark at least one correct answer.'); return; }
   if (!$('f-sata').checked && answers.length > 1) { alert('Single-answer questions must have exactly one correct answer.'); return; }
 
-  const q = {
+  const existing = editingId === null ? null : bank.find(item => item.id === editingId);
+  const q = Object.assign({}, existing || {}, {
     id: editingId === null ? nextId() : editingId,
+    status: $('f-status').value || 'approved',
     category: $('f-category').value.trim() || 'Uncategorized',
     testplan: $('f-testplan').value || (TESTPLANS[0] && TESTPLANS[0].name),
     question: $('f-question').value.trim(),
@@ -317,8 +326,9 @@ function saveEditor(e) {
     answers,
     rationale: $('f-rationale').value.trim(),
     wiki: $('f-wiki').value.trim()
-  };
+  });
   if ($('f-sata').checked) q.type = 'sata';
+  else delete q.type;
 
   if (editingId === null) bank.push(q);
   else {
@@ -349,6 +359,7 @@ $('f-options').addEventListener('change', e => {
 $('search-input').addEventListener('input', renderTable);
 $('filter-category').addEventListener('change', renderTable);
 $('filter-type').addEventListener('change', renderTable);
+$('filter-status').addEventListener('change', renderTable);
 
 $('questions-body').addEventListener('click', e => {
   const btn = e.target.closest('button[data-action]');
@@ -356,6 +367,12 @@ $('questions-body').addEventListener('click', e => {
   const q = bank[Number(btn.dataset.index)];
   if (!q) return;
   if (btn.dataset.action === 'edit') openEditor(q);
+  if (btn.dataset.action === 'flag') {
+    q.status = (q.status || 'approved') === 'approved' ? 'pending' : 'approved';
+    saveBank();
+    if (typeof window.refreshQuestionBank === 'function') window.refreshQuestionBank();
+    renderAll();
+  }
   if (btn.dataset.action === 'delete') {
     if (confirm(`Delete this question?\n\n"${q.question}"`)) {
       bank = bank.filter(item => item.id !== q.id);

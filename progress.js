@@ -159,6 +159,30 @@ function weightedOrder(items, weightFn, rng) {
     .map(x => x.item);
 }
 
+/* ---------- Deck dealing ---------- */
+
+/* Deal without replacement from a persistent deck. `deck` holds the ids left
+   over from the previous round. When it runs out, `orderPool(pool)` builds a
+   fresh ordering of the full pool. Cards already dealt in this call are never
+   repeated, even if the deck refills mid-round. */
+function dealFromDeck(deck, pool, count, orderPool) {
+  const byId = new Map(pool.map(q => [q.id, q]));
+  let remaining = Array.isArray(deck) ? deck.slice() : [];
+  const cards = [];
+  const drawn = new Set();
+
+  while (cards.length < count) {
+    if (!remaining.length) remaining = orderPool(pool).map(q => q.id);
+    let id = remaining.shift();
+    while (id !== undefined && (drawn.has(id) || !byId.has(id))) id = remaining.shift();
+    if (id === undefined) break;
+    drawn.add(id);
+    cards.push(byId.get(id));
+  }
+
+  return { cards, deck: remaining };
+}
+
 /* ---------- Streaks and leaderboards ---------- */
 
 function currentStreak(p, today) {
@@ -206,7 +230,7 @@ function validateImport(obj) {
 const ProgressAPI = {
   PROGRESS_KEY, emptyProgress, todayKey, addDays, loadProgress, saveProgress,
   scheduleAfterAnswer, recordAnswer, dueIds, hashSeed, mulberry32, seededShuffle,
-  dailySet, areaAccuracy, weakWeight, weightedOrder, currentStreak,
+  dailySet, areaAccuracy, weakWeight, weightedOrder, dealFromDeck, currentStreak,
   addLeaderboardEntry, buildExport, validateImport
 };
 

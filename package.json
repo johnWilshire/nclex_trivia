@@ -4,7 +4,9 @@
   "private": true,
   "description": "Static NCLEX-style nursing trivia game. Educational use only.",
   "scripts": {
-    "test": "node --test tests/",
-    "zip": "node scripts/make-zip.js"
+    "build": "node scripts/build-bank.js",
+    "build:preview": "node scripts/build-bank.js --pending",
+    "test": "node scripts/build-bank.js --check && node --test tests/",
+    "zip": "node scripts/build-bank.js && node scripts/make-zip.js"
   }
 }

@@ -15,7 +15,7 @@ const ROOT = path.join(__dirname, '..');
 function loadContent() {
   const ctx = {};
   vm.createContext(ctx);
-  for (const file of ['questions.js', 'hypotheticals.js', 'modes.js']) {
+  for (const file of ['dist/questions.js', 'hypotheticals.js', 'cases.js']) {
     vm.runInContext(fs.readFileSync(path.join(ROOT, file), 'utf8'), ctx);
   }
   return {
@@ -164,7 +164,14 @@ describe('high-risk medication answers stay on the safe side', () => {
     [36, 'Gentamicin'],
     [62, '0.9% sodium chloride'],
     [142, 'Insulin, heparin'],
-    [26, 'Deep, slow breathing']
+    [26, 'Deep, slow breathing'],
+    [178, 'Grapefruit can increase simvastatin exposure'],
+    [179, 'withhold nitroglycerin'],
+    [180, 'Avoid alcoholic beverages'],
+    [181, 'raise lithium levels'],
+    [182, 'potassium loss can increase susceptibility'],
+    [183, 'Serum potassium'],
+    [184, 'at least 4 hours']
   ];
   for (const [id, phrase] of expectations) {
     test(`item ${id} keys "${phrase}"`, () => {
@@ -196,6 +203,33 @@ describe('high-risk medication answers stay on the safe side', () => {
       const text = correctTexts(q).join(' ').toLowerCase();
       assert.ok(!(text.includes('insulin') && text.includes('hypoglycemi') && text.includes('give')),
         `item ${q.id} may give insulin during hypoglycemia`);
+    }
+  });
+});
+
+describe('new triage and case-study content', () => {
+  test('new START questions cover immediate, delayed, expectant, and perfusion criteria', () => {
+    const triage = [185, 186, 187, 188].map(id => byId(bank, id));
+    assert.deepEqual(triage.map(q => q.options[q.answer]), [
+      'Red — immediate',
+      'Yellow — delayed',
+      'Black — expectant',
+      'Red — immediate'
+    ]);
+  });
+
+  test('each case study has three linked questions with consistent scenario details', () => {
+    const addedCaseIds = ['sepsis', 'dka', 'postpartum_hemorrhage'];
+    for (const caseId of addedCaseIds) {
+      const group = cases.filter(item => item.caseId === caseId);
+      assert.equal(group.length, 3, `${caseId} should have three linked questions`);
+      assert.equal(new Set(group.map(item => item.caseTitle)).size, 1);
+      assert.equal(new Set(group.map(item => item.caseText)).size, 1);
+      assert.ok(group.every(item => item.options.length >= 4));
+      assert.ok(group.every(item =>
+        (Array.isArray(item.answers) ? item.answers : [item.answer])
+          .every(index => Number.isInteger(index) && index >= 0 && index < item.options.length)
+      ));
     }
   });
 });
